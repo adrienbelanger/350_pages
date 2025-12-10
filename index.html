@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Numerical Methods Review</title>
+    <style>
+        :root {
+            --bg-color: #f4f4f9;
+            --card-bg: #ffffff;
+            --text-main: #333333;
+            --text-sub: #666666;
+            --accent: #2563eb;
+            --danger: #dc2626;
+            --warning: #d97706;
+            --success: #16a34a;
+            --shadow: 0 10px 30px -5px rgba(0, 0, 0, 0.1);
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 700px;
+            text-align: center;
+        }
+
+        /* Progress Bar */
+        .progress-container {
+            width: 100%;
+            background-color: #e5e7eb;
+            height: 6px;
+            border-radius: 3px;
+            margin-bottom: 20px;
+            overflow: hidden;
+        }
+
+        .progress-bar {
+            height: 100%;
+            background-color: var(--accent);
+            width: 0%;
+            transition: width 0.4s ease;
+        }
+
+        .stats {
+            font-size: 0.9rem;
+            color: var(--text-sub);
+            margin-bottom: 20px;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        /* Card Styling */
+        .card {
+            background: var(--card-bg);
+            border-radius: 16px;
+            padding: 60px 40px;
+            box-shadow: var(--shadow);
+            min-height: 250px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+            margin-bottom: 40px;
+            transition: transform 0.2s ease, opacity 0.3s ease;
+        }
+
+        .card.fade-out {
+            opacity: 0;
+            transform: translateY(-10px);
+        }
+
+        .card.fade-in {
+            opacity: 0;
+            transform: translateY(10px);
+        }
+
+        .topic-badge {
+            position: absolute;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background-color: #eff6ff;
+            color: var(--accent);
+            font-size: 0.75rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            padding: 6px 12px;
+            border-radius: 20px;
+        }
+
+        .question-text {
+            font-size: 1.5rem;
+            line-height: 1.5;
+            font-weight: 500;
+            margin: 0;
+        }
+
+        /* Controls */
+        .controls {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 15px;
+            width: 100%;
+        }
+
+        button {
+            border: none;
+            padding: 16px;
+            border-radius: 12px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.1s ease, filter 0.2s ease;
+            color: white;
+            outline: none;
+        }
+
+        button:active {
+            transform: scale(0.96);
+        }
+
+        .btn-reset {
+            background: transparent;
+            color: var(--text-sub);
+            font-size: 0.85rem;
+            margin-top: 30px;
+            text-decoration: underline;
+            padding: 10px;
+        }
+
+        .btn-forgot { background-color: var(--danger); }
+        .btn-hard { background-color: var(--warning); }
+        .btn-easy { background-color: var(--success); }
+
+        /* Finished State */
+        .finished-state {
+            display: none;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .finished-title {
+            font-size: 2rem;
+            margin-bottom: 10px;
+            color: var(--success);
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <div class="progress-container">
+            <div class="progress-bar" id="progressBar"></div>
+        </div>
+        
+        <div class="stats">
+            <span id="remainingCount">Loading...</span>
+            <span id="masteredCount">0 Mastered</span>
+        </div>
+
+        <div id="cardArea" class="card">
+            <div class="topic-badge" id="topicBadge">Topic</div>
+            <h2 class="question-text" id="questionText">Loading Questions...</h2>
+        </div>
+
+        <div id="finishedArea" class="finished-state">
+            <h1 class="finished-title">Session Complete</h1>
+            <p>You have successfully reviewed all questions.</p>
+            <button class="btn-reset" style="background: var(--accent); color: white; text-decoration: none;" onclick="resetApp()">Restart Session</button>
+        </div>
+
+        <div class="controls" id="controlsArea">
+            <button class="btn-forgot" onclick="handleRate('forgot')">Forgot</button>
+            <button class="btn-hard" onclick="handleRate('hard')">Struggled</button>
+            <button class="btn-easy" onclick="handleRate('easy')">Mastered</button>
+        </div>
+
+        <button class="btn-reset" onclick="resetApp()">Reset All Progress</button>
+    </div>
+
+    <script>
+        // --- DATA SOURCE ---
+        const rawData = [
+    // --- 1. Linear Systems ---
+    { topic: "Linear Systems", question: "Explain the difference between GENP and GEPP. Provide the reasoning for choosing one over the other." },
+    { topic: "Linear Systems", question: "State the theoretical results for GEPP (Gaussian Elimination with Partial Pivoting)." },
+    { topic: "Linear Systems", question: "Describe the structural difference between LU factorization and LUPP factorization." },
+    { topic: "Linear Systems", question: "Procedural: Describe step-by-step how to use LUPP factorization to solve Ax = b." },
+    { topic: "Linear Systems", question: "Procedural: Describe how to use LUPP factorization to compute q = c^T * A^-1 * b efficiently." },
+    { topic: "Linear Systems", question: "Procedural: How do you use LUPP factorization to find det(A)?" },
+    { topic: "Linear Systems", question: "Describe the algorithm/structure for solving a Tridiagonal system Ax=b efficiently." },
+    { topic: "Linear Systems", question: "Pseudocode: Write the pseudocode to solve a matrix system efficiently (fast structure)." },
+
+    // --- 2. Roots f(x)=0 ---
+    { topic: "Roots f(x)=0", question: "Derive the Bisection Method. List its pros and cons." },
+    { topic: "Roots f(x)=0", question: "Derive Newton's Method. List its pros and cons." },
+    { topic: "Roots f(x)=0", question: "Derive the Secant Method. List its pros and cons." },
+    { topic: "Roots f(x)=0", question: "Prove the convergence rate of Newton's method (assuming quadratic convergence)." },
+    { topic: "Roots f(x)=0", question: "Regarding Newton's convergence: What happens if it isn't quadratic? How do you show this?" },
+    { topic: "Roots f(x)=0", question: "What is the motivation for finding roots f(x)=0 numerically?" },
+
+    // --- 3. Interpolation (Splines & LS) ---
+    { topic: "Interpolation", question: "Construct the Vandermonde form for polynomial interpolation." },
+    { topic: "Interpolation", question: "Construct the Lagrange form for polynomial interpolation." },
+    { topic: "Interpolation", question: "Construct Newton's form for polynomial interpolation." },
+    { topic: "Interpolation", question: "Prove the uniqueness of the polynomial interpolation solution (know all three approaches)." },
+    
+    // Splines
+    { topic: "Splines", question: "Linear Splines: Explain how to construct them." },
+    { topic: "Splines", question: "Natural Cubic Spline: Write down the system of equations and algebra required to solve it. (Do not memorize the full algorithm, just the setup)." },
+    { topic: "Splines", question: "PRACTICE PROBLEM: Find the Natural Cubic Splines for points (-1, 1), (0, 2), (1, -1). Set up the system." },
+    
+    // Least Squares
+    { topic: "Least Squares", question: "Least Squares: Explain how to form the LS problem for a General Case." },
+    { topic: "Least Squares", question: "Least Squares: Explain how to form the LS problem for a Specific Case given a set of points." },
+    { topic: "Least Squares", question: "Least Squares: How do you set up the Normal Equations?" },
+    { topic: "Least Squares", question: "Least Squares: How do you solve the Normal Equations?" },
+    { topic: "Least Squares", question: "PRACTICE PROBLEM: Set up the Normal Equations (A^T A c = A^T y) to fit a line y = c0 + c1*x to points (1, 1), (2, 3), (3, 2)." },
+    { topic: "Least Squares", question: "Explain Runge's Phenomenon." },
+
+    // --- 4. Numerical Integration ---
+    { topic: "Integration", question: "What is the motivation for Numerical Integration?" },
+    { topic: "Integration", question: "Prove the error rule for the Rectangle Rule." },
+    { topic: "Integration", question: "Prove the error rule for the Midpoint Rule." },
+    { topic: "Integration", question: "Trapezoid & Midpoint Rules: State the order of h for the error." },
+    { topic: "Integration", question: "Simpson's Rule: Explain the idea behind the derivation (details not required)." },
+    { topic: "Integration", question: "Adaptive Method: Explain the motivation and the general idea of how it works." },
+    { topic: "Integration", question: "Gaussian Quadrature: Solve/Derive using 'Method 3' (System of non-linear equations / Undetermined coefficients)." },
+    { topic: "Integration", question: "Gaussian Quadrature: Explain the Interval Transformation process." },
+
+    // --- 5. ODEs ---
+    { topic: "ODEs", question: "Derive Euler's Method for solving ODEs." },
+    { topic: "ODEs", question: "Error Analysis (Euler): State the Global Error Formula and identify the two sources of error." },
+    { topic: "ODEs", question: "Derive the Trapezoid-Euler Method." },
+    { topic: "ODEs", question: "Derive the Midpoint-Euler Method." },
+];
+        // --- STATE MANAGEMENT ---
+        let activeQueue = [];
+        let masteredCount = 0;
+        let totalCount = rawData.length;
+        let currentQuestion = null;
+
+        // --- APP LOGIC ---
+
+        function init() {
+            // Check local storage for saved state? 
+            // For simplicity/exam cram, we reset on reload as requested, 
+            // but we need to populate the queue.
+            activeQueue = [...rawData];
+            masteredCount = 0;
+            totalCount = rawData.length;
+            loadNextQuestion();
+            updateStats();
+        }
+
+        function getRandomIndex(max) {
+            return Math.floor(Math.random() * max);
+        }
+
+        function loadNextQuestion() {
+            const card = document.getElementById('cardArea');
+            
+            // Animation Out
+            card.classList.add('fade-out');
+
+            setTimeout(() => {
+                if (activeQueue.length === 0) {
+                    showFinished();
+                    return;
+                }
+
+                // Random selection to mix topics
+                const index = getRandomIndex(activeQueue.length);
+                currentQuestion = activeQueue[index];
+                
+                // Update UI
+                document.getElementById('topicBadge').textContent = currentQuestion.topic;
+                document.getElementById('questionText').textContent = currentQuestion.question;
+
+                // Animation In
+                card.classList.remove('fade-out');
+                card.classList.add('fade-in');
+                
+                setTimeout(() => {
+                    card.classList.remove('fade-in');
+                }, 300);
+
+            }, 200);
+        }
+
+        function handleRate(rating) {
+            if (!currentQuestion) return;
+
+            // Logic:
+            // Forgot: Keep in queue, show again soon (no change to queue, just reshuffle next pick)
+            // Struggled: Keep in queue
+            // Mastered: Remove from queue
+
+            if (rating === 'easy') {
+                // Remove from active queue
+                const index = activeQueue.indexOf(currentQuestion);
+                if (index > -1) {
+                    activeQueue.splice(index, 1);
+                }
+                masteredCount++;
+            } else {
+                // For "Forgot" or "Struggled", we effectively leave it in the array.
+                // Since we pick randomly every time, it will naturally reappear.
+                // No complex re-weighting needed for a simple session-based crammer.
+                console.log("Keeping in queue");
+            }
+
+            updateStats();
+            loadNextQuestion();
+        }
+
+        function updateStats() {
+            document.getElementById('remainingCount').textContent = `${activeQueue.length} Remaining`;
+            document.getElementById('masteredCount').textContent = `${masteredCount} Mastered`;
+            
+            const progress = (masteredCount / totalCount) * 100;
+            document.getElementById('progressBar').style.width = `${progress}%`;
+        }
+
+        function showFinished() {
+            document.getElementById('cardArea').style.display = 'none';
+            document.getElementById('controlsArea').style.display = 'none';
+            document.getElementById('finishedArea').style.display = 'flex';
+        }
+
+        function resetApp() {
+            document.getElementById('cardArea').style.display = 'flex';
+            document.getElementById('controlsArea').style.display = 'grid';
+            document.getElementById('finishedArea').style.display = 'none';
+            init();
+        }
+
+        // Initialize on load
+        window.onload = init;
+
+    </script>
+</body>
+</html>
